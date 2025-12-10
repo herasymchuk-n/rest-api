@@ -101,6 +101,30 @@ public class LibrariesController : ControllerBase
         return Ok(result);
     }
 
+    [HttpPost("{libraryId}/books")]
+    public async Task<ActionResult> AddBook(Guid libraryId, [FromBody] AddBookToLibraryDto dto, CancellationToken ct)
+    {
+        var library = await _libraryRepository.GetByIdAsync(libraryId, ct);
+        if (library == null) return NotFound($"Library with ID {libraryId} not found");
+
+        var book = await _bookRepository.GetByIdAsync(dto.BookId, ct);
+        if (book == null) return NotFound($"Book with ID {dto.BookId} not found");
+
+        var libraryBook = LibraryBook.Create(libraryId, dto.BookId); 
+        await _libraryBookRepository.AddAsync(libraryBook, ct);
+
+        return CreatedAtAction(
+            nameof(GetBooks),
+            new { libraryId = libraryId },
+            new
+            {
+                libraryBookId = libraryBook.Id,
+                libraryId = libraryId,
+                bookId = dto.BookId
+            });
+    }
+
+
     [HttpDelete("books/{libraryBookId}")]
     public async Task<ActionResult> RemoveBook(Guid libraryBookId, CancellationToken ct)
     {
